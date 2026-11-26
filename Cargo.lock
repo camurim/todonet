@@ -1978,6 +1978,7 @@ dependencies = [
  "rfd",
  "tokio",
  "tray-icon",
+ "x11rb",
 ]
 
 [[package]]
