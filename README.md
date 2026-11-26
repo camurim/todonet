@@ -95,6 +95,39 @@ make windows
 
 ---
 
+## Instalação (Usuário ou Sistema)
+
+Além do modo portátil (pendrive), o projeto inclui scripts de instalação que copiam o executável, registram o ícone e criam o atalho no menu de aplicativos.
+
+### Linux (`install.sh`)
+```bash
+# Nível do usuário (~/.local/bin, ~/.local/share/icons, ~/.local/share/applications)
+./install.sh --user
+
+# Nível do sistema (/usr/local/bin, /usr/local/share/icons, /usr/local/share/applications)
+sudo ./install.sh --system
+
+# Desinstalar
+./install.sh --uninstall --user
+sudo ./install.sh --uninstall --system
+```
+Atalhos equivalentes via `Makefile`: `make install-user`, `make install-system`, `make uninstall-user`, `make uninstall-system`.
+
+### Windows (`install.ps1`)
+```powershell
+# Nível do usuário (%LOCALAPPDATA%\Programs\NetTodo + Menu Iniciar + PATH)
+.\install.ps1 -Scope User
+
+# Nível do sistema (Program Files + Menu Iniciar para todos + PATH — requer Admin)
+.\install.ps1 -Scope System -DesktopShortcut
+
+# Desinstalar
+.\install.ps1 -Scope User -Uninstall
+.\install.ps1 -Scope System -Uninstall
+```
+
+---
+
 ## Estrutura do Projeto
 
 ```text
