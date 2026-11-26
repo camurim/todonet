@@ -11,6 +11,10 @@ rfd = { version = "0.15", default-features = false, features = ["xdg-portal", "t
 
 [target.'cfg(target_os = "linux")'.dependencies]
 tokio = { version = "1", default-features = false, features = ["rt", "net", "time"] }
+ksni = { version = "0.3", default-features = false, features = ["blocking", "tokio"] }
+
+[target.'cfg(target_os = "windows")'.dependencies]
+tray-icon = "0.19"
 
 [profile.release]
 opt-level = "z"

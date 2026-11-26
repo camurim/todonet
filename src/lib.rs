@@ -3,6 +3,7 @@ pub mod date;
 pub mod locator;
 pub mod parser;
 pub mod storage;
+pub mod tray;
 pub mod ui;
 
 pub use config::AppConfig;

@@ -45,8 +45,20 @@ Ao iniciar (quando nenhum arquivo é passado por linha de comando), o NetTodo pr
 | :--- | :--- |
 | `Ctrl+N` | Abrir diálogo **New Task** (`Options -> New Task...`) |
 | `Ctrl+F` | Focar a busca rápida (alterna para `Full GTD Matrix` se necessário) |
+| `Ctrl+H` | Ocultar janela para a bandeja do sistema (`Window -> Hide to Tray`) |
 | `F5` | Recarregar `todo.txt` do disco (`File -> Reload File`) |
 | `Esc` | Fechar menus/diálogos ou limpar a busca |
+
+---
+
+## Bandeja do Sistema (System Tray) e Tiling WMs
+
+O NetTodo exibe um ícone nativo na bandeja do sistema (via **StatusNotifierItem / D-Bus** no Linux — compatível com Waybar, Polybar, Sway, Hyprland, i3bar/snixembed, KDE e GNOME — e **Win32 Tray** no Windows):
+
+- **Clique esquerdo no ícone:** alterna mostrar/ocultar a janela (`Visible(true/false)`, liberando o espaço no layout do tiling WM).
+- **Clique direito no ícone:** menu rápido (*Show/Hide*, *Cinematic View*, *Full GTD Matrix*, *New Task*, *Reload*, *Quit*).
+- **Iniciar minimizado na bandeja:** passe `--tray` ou `--minimized` (ideal para autostart em i3/Sway/Hyprland, ex.: `exec nettodo --tray`), ou habilite **`Options -> Start Minimized to Tray`** (salvo em `config.ini`).
+- **Botão minimizar (`▼`):** por padrão oculta a janela para a bandeja (`Options -> Minimize Hides to Tray`).
 
 ---
 

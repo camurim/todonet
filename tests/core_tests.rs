@@ -359,3 +359,30 @@ fn add_task_and_archive_done_tasks_preserve_metadata_and_write_done_txt() {
 
     let _ = fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn config_ini_persists_tray_preferences_alongside_last_file() {
+    let dir = make_temp_dir("config_tray_prefs");
+    let cfg_path = AppConfig::path_in_dir(&dir);
+    let todo_path = dir.join("my_todo.txt");
+
+    let cfg = AppConfig {
+        last_file: Some(todo_path.clone()),
+        start_minimized: true,
+        minimize_to_tray: false,
+    };
+    cfg.save(&cfg_path).unwrap();
+
+    let loaded = AppConfig::load(&cfg_path).unwrap();
+    assert_eq!(loaded, cfg);
+
+    // Updating last_file via save_last_opened_file must preserve tray settings
+    let another = dir.join("other.txt");
+    save_last_opened_file(&dir, &another).unwrap();
+    let loaded2 = AppConfig::load(&cfg_path).unwrap();
+    assert_eq!(loaded2.last_file.as_deref(), Some(another.as_path()));
+    assert!(loaded2.start_minimized);
+    assert!(!loaded2.minimize_to_tray);
+
+    let _ = fs::remove_dir_all(&dir);
+}

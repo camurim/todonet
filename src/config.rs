@@ -5,9 +5,21 @@ use std::path::{Path, PathBuf};
 pub const CONFIG_FILENAME: &str = "config.ini";
 
 /// Portable configuration stored in `config.ini` next to the executable.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AppConfig {
     pub last_file: Option<PathBuf>,
+    pub start_minimized: bool,
+    pub minimize_to_tray: bool,
+}
+
+impl Default for AppConfig {
+    fn default() -> Self {
+        Self {
+            last_file: None,
+            start_minimized: false,
+            minimize_to_tray: true,
+        }
+    }
 }
 
 impl AppConfig {
@@ -51,11 +63,19 @@ impl AppConfig {
             if let Some((key, value)) = line.split_once('=') {
                 let key = key.trim().to_ascii_lowercase();
                 let value = value.trim();
-                if (current_section.is_empty() || current_section == "general")
-                    && key == "last_file"
-                    && !value.is_empty()
-                {
-                    config.last_file = Some(PathBuf::from(value));
+                if current_section.is_empty() || current_section == "general" {
+                    match key.as_str() {
+                        "last_file" if !value.is_empty() => {
+                            config.last_file = Some(PathBuf::from(value));
+                        }
+                        "start_minimized" => {
+                            config.start_minimized = parse_bool(value);
+                        }
+                        "minimize_to_tray" => {
+                            config.minimize_to_tray = parse_bool(value);
+                        }
+                        _ => {}
+                    }
                 }
             }
         }
@@ -71,6 +91,15 @@ impl AppConfig {
             out.push_str(&path.to_string_lossy());
             out.push('\n');
         }
+        out.push_str(&format!("start_minimized={}\n", self.start_minimized));
+        out.push_str(&format!("minimize_to_tray={}\n", self.minimize_to_tray));
         out
     }
+}
+
+fn parse_bool(value: &str) -> bool {
+    matches!(
+        value.trim().to_ascii_lowercase().as_str(),
+        "1" | "true" | "yes" | "on"
+    )
 }

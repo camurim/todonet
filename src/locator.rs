@@ -97,11 +97,11 @@ pub fn resolve_todo_file_with_context(ctx: &LocationContext) -> Option<LocationS
     None
 }
 
-/// Persists the last opened `todo.txt` path into `config.ini` next to the executable.
+/// Persists the last opened `todo.txt` path into `config.ini` next to the executable,
+/// preserving any other user preferences stored in `config.ini`.
 pub fn save_last_opened_file(exe_dir: &Path, todo_path: &Path) -> io::Result<()> {
     let config_path = AppConfig::path_in_dir(exe_dir);
-    let config = AppConfig {
-        last_file: Some(todo_path.to_path_buf()),
-    };
+    let mut config = AppConfig::load(&config_path).unwrap_or_default();
+    config.last_file = Some(todo_path.to_path_buf());
     config.save(&config_path)
 }

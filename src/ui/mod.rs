@@ -6,7 +6,8 @@ use eframe::egui::{
     Key, Order, Painter, Pos2, Rect, Sense, Stroke, StrokeKind, TextEdit, Vec2, ViewportCommand,
 };
 
-use crate::{resolve_todo_file, save_last_opened_file, Task, TodoDocument};
+use crate::tray::{TrayCommand, TrayHandle};
+use crate::{resolve_todo_file, save_last_opened_file, AppConfig, Task, TodoDocument};
 
 // Windows 3.11 / The Net (1995) faithful color palette
 const COLOR_BLACK: Color32 = Color32::from_rgb(0, 0, 0);
@@ -91,6 +92,9 @@ pub struct NetTodoApp {
     focus_search_input: bool,
     scroll_offset: f32,
     is_maximized: bool,
+    window_visible: bool,
+    config: AppConfig,
+    tray: TrayHandle,
     exe_dir: Option<PathBuf>,
 }
 
@@ -99,9 +103,17 @@ impl NetTodoApp {
         cc: &eframe::CreationContext<'_>,
         initial_path: Option<PathBuf>,
         initial_view: ViewMode,
+        start_hidden: bool,
+        config: AppConfig,
     ) -> Self {
         install_retro_fonts(&cc.egui_ctx);
         configure_retro_style(&cc.egui_ctx);
+
+        let tray = TrayHandle::spawn(cc.egui_ctx.clone());
+        let window_visible = !start_hidden || !tray.is_active();
+        if !window_visible {
+            cc.egui_ctx.send_viewport_cmd(ViewportCommand::Visible(false));
+        }
 
         let exe_dir = env::current_exe()
             .ok()
@@ -147,7 +159,68 @@ impl NetTodoApp {
             focus_search_input: false,
             scroll_offset: 0.0,
             is_maximized: false,
+            window_visible,
+            config,
+            tray,
             exe_dir,
+        }
+    }
+
+    fn save_config(&self) {
+        if let Some(ref exe_dir) = self.exe_dir {
+            let _ = self.config.save(&AppConfig::path_in_dir(exe_dir));
+        }
+    }
+
+    fn set_window_visible(&mut self, ctx: &egui::Context, visible: bool) {
+        self.window_visible = visible;
+        ctx.send_viewport_cmd(ViewportCommand::Visible(visible));
+        if visible {
+            ctx.send_viewport_cmd(ViewportCommand::Minimized(false));
+            ctx.send_viewport_cmd(ViewportCommand::Focus);
+        }
+    }
+
+    fn hide_or_minimize(&mut self, ctx: &egui::Context) {
+        if self.config.minimize_to_tray && self.tray.is_active() {
+            self.set_window_visible(ctx, false);
+        } else {
+            ctx.send_viewport_cmd(ViewportCommand::Minimized(true));
+        }
+    }
+
+    fn process_tray_commands(&mut self, ctx: &egui::Context) {
+        for cmd in self.tray.poll_commands() {
+            match cmd {
+                TrayCommand::ToggleVisible => {
+                    let next = !self.window_visible;
+                    self.set_window_visible(ctx, next);
+                }
+                TrayCommand::Show => {
+                    self.set_window_visible(ctx, true);
+                }
+                TrayCommand::Hide => {
+                    self.set_window_visible(ctx, false);
+                }
+                TrayCommand::ShowCinematic => {
+                    self.switch_view(ctx, ViewMode::Cinematic);
+                    self.set_window_visible(ctx, true);
+                }
+                TrayCommand::ShowGtdMatrix => {
+                    self.switch_view(ctx, ViewMode::FullGtdMatrix);
+                    self.set_window_visible(ctx, true);
+                }
+                TrayCommand::NewTask => {
+                    self.set_window_visible(ctx, true);
+                    self.open_new_task_dialog();
+                }
+                TrayCommand::Reload => {
+                    self.reload_current_file();
+                }
+                TrayCommand::Quit => {
+                    ctx.send_viewport_cmd(ViewportCommand::Close);
+                }
+            }
         }
     }
 
@@ -262,10 +335,11 @@ impl NetTodoApp {
     }
 
     fn handle_global_shortcuts(&mut self, ctx: &egui::Context) {
-        let (ctrl_n, ctrl_f, f5_pressed, esc_pressed) = ctx.input(|i| {
+        let (ctrl_n, ctrl_f, ctrl_h, f5_pressed, esc_pressed) = ctx.input(|i| {
             (
                 i.modifiers.command && i.key_pressed(Key::N),
                 i.modifiers.command && i.key_pressed(Key::F),
+                i.modifiers.command && i.key_pressed(Key::H),
                 i.key_pressed(Key::F5),
                 i.key_pressed(Key::Escape),
             )
@@ -280,6 +354,9 @@ impl NetTodoApp {
             }
             self.focus_search_input = true;
             self.open_menu = OpenMenu::None;
+        }
+        if ctrl_h {
+            self.hide_or_minimize(ctx);
         }
         if f5_pressed {
             self.reload_current_file();
@@ -385,12 +462,12 @@ impl NetTodoApp {
             };
         }
 
-        // Minimize button (▼)
+        // Minimize button (▼) — hides to tray when minimize_to_tray is enabled
         let min_resp = ui.interact(min_btn, ui.id().with("min_btn"), Sense::click());
         draw_win31_button_bg(painter, min_btn, min_resp.is_pointer_button_down_on());
         draw_triangle_down(painter, min_btn.center(), 4.5, COLOR_BLACK);
         if min_resp.clicked() {
-            ctx.send_viewport_cmd(ViewportCommand::Minimized(true));
+            self.hide_or_minimize(ctx);
         }
 
         // Maximize button (▲)
@@ -1298,7 +1375,8 @@ impl NetTodoApp {
 
                 frame.show(ui, |ui| {
                     let menu_w = match self.open_menu {
-                        OpenMenu::Window => 230.0,
+                        OpenMenu::Window => 235.0,
+                        OpenMenu::Options => 215.0,
                         OpenMenu::File => 195.0,
                         _ => 185.0,
                     };
@@ -1367,6 +1445,27 @@ impl NetTodoApp {
                                 close_menu = true;
                             }
                             win31_menu_separator(ui, menu_w);
+                            let start_min_label = if self.config.start_minimized {
+                                "* Start Minimized to Tray"
+                            } else {
+                                "  Start Minimized to Tray"
+                            };
+                            if win31_menu_item(ui, menu_w, start_min_label, true) {
+                                self.config.start_minimized = !self.config.start_minimized;
+                                self.save_config();
+                                close_menu = true;
+                            }
+                            let min_tray_label = if self.config.minimize_to_tray {
+                                "* Minimize Hides to Tray"
+                            } else {
+                                "  Minimize Hides to Tray"
+                            };
+                            if win31_menu_item(ui, menu_w, min_tray_label, true) {
+                                self.config.minimize_to_tray = !self.config.minimize_to_tray;
+                                self.save_config();
+                                close_menu = true;
+                            }
+                            win31_menu_separator(ui, menu_w);
                             let sys_label = if self.retro_font == RetroFont::SystemBold {
                                 "* Font: System 3.1"
                             } else {
@@ -1406,6 +1505,15 @@ impl NetTodoApp {
                                 close_menu = true;
                             }
                             win31_menu_separator(ui, menu_w);
+                            if win31_menu_item(
+                                ui,
+                                menu_w,
+                                "Hide to Tray   Ctrl+H",
+                                self.tray.is_active(),
+                            ) {
+                                self.set_window_visible(ctx, false);
+                                close_menu = true;
+                            }
                             if win31_menu_item(ui, menu_w, "Reset Size", true) {
                                 self.is_maximized = false;
                                 ctx.send_viewport_cmd(ViewportCommand::Maximized(false));
@@ -1417,7 +1525,7 @@ impl NetTodoApp {
                                 close_menu = true;
                             }
                             if win31_menu_item(ui, menu_w, "Minimize", true) {
-                                ctx.send_viewport_cmd(ViewportCommand::Minimized(true));
+                                self.hide_or_minimize(ctx);
                                 close_menu = true;
                             }
                         }
@@ -1618,6 +1726,7 @@ impl NetTodoApp {
 
 impl eframe::App for NetTodoApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        self.process_tray_commands(ctx);
         self.handle_global_shortcuts(ctx);
 
         egui::CentralPanel::default()
