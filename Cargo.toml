@@ -1,0 +1,19 @@
+[package]
+name = "nettodo"
+version = "0.1.0"
+edition = "2021"
+description = "NetTodo - Portable retro desktop Todo.txt manager inspired by The Net (1995)"
+authors = ["NetTodo Contributors"]
+
+[dependencies]
+eframe = { version = "0.31", default-features = false, features = ["default_fonts", "glow", "x11", "wayland"] }
+rfd = { version = "0.15", default-features = false, features = ["xdg-portal", "tokio"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+tokio = { version = "1", default-features = false, features = ["rt", "net", "time"] }
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+strip = true

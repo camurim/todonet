@@ -1,0 +1,16 @@
+x 2026-11-24 (A) 2026-11-18 Stop Newspaper +ViagemCozumel @NextActions due:2026-11-25
+x 2026-11-24 (A) 2026-11-18 Hold Mail +ViagemCozumel @NextActions due:2026-11-25
+x 2026-11-25 (A) 2026-11-19 Confirm Hotel +ViagemCozumel @NextActions due:2026-11-26
+(A) 2026-11-19 Confirm Airline +ViagemCozumel @NextActions due:2026-11-27
+x 2026-11-25 (B) 2026-11-20 Find Access Phone # in Cozumel +ViagemCozumel @NextActions
+(B) 2026-11-20 Charge Powerbook Batteries +ViagemCozumel @NextActions @Computador
+(B) 2026-11-21 Turn Down Thermostat +ViagemCozumel @NextActions @Casa
+(C) 2026-11-21 Bring 2600 Mag +ViagemCozumel @NextActions
+(C) 2026-11-22 Travelers Checks +ViagemCozumel @NextActions due:2026-11-28
+(A) 2026-11-22 PICK UP SUNTAN LOTION!! +ViagemCozumel @NextActions due:2026-11-26
+2026-11-22 Suntan Lotion +ViagemCozumel @Shopping
+(A) 2026-11-20 Investigar disquete do Mozart's Ghost enviado por Dale +Gatekeeper @Trabalho @Computador due:2026-11-28
+(B) 2026-11-22 Pedir pizza de pepperoni na Pizza.net às 20:30 @Casa +Rotina
+2026-11-25 Revisar contrato da Cathedral Software em https://cathedral.example.com/docs +Trabalho @Leitura
+x 2026-11-22 Conferir e-mail angela@cathedral.example.com @Computador
+x Organizar arquivos do pendrive portátil @Computador +NetTodo

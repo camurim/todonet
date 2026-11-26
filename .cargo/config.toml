@@ -1,0 +1,13 @@
+# Static/portable linker flags so Windows binaries require ZERO external DLLs
+# (no libgcc, libwinpthread, or Visual C++ Redistributable needed on a USB stick).
+
+[target.x86_64-pc-windows-gnu]
+linker = "x86_64-w64-mingw32-gcc"
+rustflags = [
+    "-C", "target-feature=+crt-static",
+    "-C", "link-arg=-static-libgcc",
+    "-C", "link-arg=-static-libstdc++",
+]
+
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]
